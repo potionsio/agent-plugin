@@ -1,0 +1,15 @@
+{
+  "name": "potions",
+  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions",
+  "owner": {
+    "name": "Potions",
+    "url": "https://potions.io"
+  },
+  "plugins": [
+    {
+      "name": "potions",
+      "source": "./plugins/potions",
+      "description": "Deploy this project to Potions from your coding agent"
+    }
+  ]
+}

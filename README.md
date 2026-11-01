@@ -1,0 +1,64 @@
+# Potions plugin for Claude Code and Codex
+
+Tell your coding agent "deploy this to potions" and it deploys your Elixir or Phoenix app to your own server with [Potions](https://potions.io). The agent checks your git state, pushes your commit, deploys that exact commit, waits for the result and tells you what happened. When a deploy fails it shows the step that failed and Potions' AI summary; when an environment variable is missing it names it and links you to the page where you add it. Your agent never sees a secret value.
+
+You need an app that already exists in Potions, with its code in a GitHub repository the Potions GitHub App can access.
+
+## Install
+
+**Claude Code**
+
+```
+/plugin marketplace add potionsio/agent-plugin
+/plugin install potions@potions
+```
+
+Or from your shell:
+
+```
+claude plugin marketplace add potionsio/agent-plugin
+claude plugin install potions@potions
+```
+
+**Codex**
+
+```
+codex plugin marketplace add potionsio/agent-plugin
+```
+
+Then run `/plugins` in a Codex session, open the Potions tab, install the plugin, and start a new session.
+
+**Other agents** that read `SKILL.md` folders: copy [`plugins/potions/skills/deploy`](plugins/potions/skills/deploy) to `~/.claude/skills/potions-deploy` (Claude Code) or `~/.agents/skills/potions-deploy` (Codex user skills).
+
+## Create a token
+
+1. In Potions, open [API tokens](https://potions.io/account/api-tokens), choose **Agent** access and create a token. Potions shows it once.
+2. Add it to your shell profile (for example `~/.zshrc`) and restart your agent:
+
+   ```
+   export POTIONS_TOKEN=pot_...
+   ```
+
+Never paste the token into a chat with your agent. The skill only ever uses it as `$POTIONS_TOKEN`, so the value stays out of your conversation.
+
+In Codex, if your `shell_environment_policy` drops variables whose names contain `TOKEN`, allow `POTIONS_TOKEN`.
+
+## Use
+
+In your project, ask your agent to "deploy this to potions". In Claude Code you can also run `/potions:deploy`; in Codex, `$deploy` or `/skills`.
+
+The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, deploy and read deployment results. It can't delete apps, servers or databases, read or change secret values, run commands on your servers, or edit build hooks: those stay in the dashboard.
+
+## Docs
+
+- [Deploy with your agent](https://potions.io/docs/deploy-with-your-agent)
+- [API tokens](https://potions.io/docs/api-tokens)
+- [API reference](https://potions.io/docs/api-reference)
+
+## Releasing a new version
+
+The plugin version is pinned, so installed copies update only when it changes. Bump `version` in both `plugins/potions/.claude-plugin/plugin.json` and `plugins/potions/plugin.json`, update the `User-Agent` version in `SKILL.md`, and add a `CHANGELOG.md` entry.
+
+## License
+
+MIT

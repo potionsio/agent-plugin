@@ -1,0 +1,14 @@
+{
+  "name": "potions",
+  "displayName": "Potions",
+  "version": "0.1.0",
+  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions",
+  "author": {
+    "name": "Potions",
+    "url": "https://potions.io"
+  },
+  "homepage": "https://potions.io/docs/deploy-with-your-agent",
+  "repository": "https://github.com/potionsio/agent-plugin",
+  "license": "MIT",
+  "keywords": ["elixir", "phoenix", "deploy", "vps"]
+}
