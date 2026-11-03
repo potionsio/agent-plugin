@@ -42,6 +42,16 @@ potions login
 
 `potions setup agent` installs this plugin for Claude Code and the skill for Codex in one step. When the agent needs a login, it shows you a link and a code to approve in your browser.
 
+## Or connect the Potions MCP server
+
+`potions-mcp` connects Claude Code to Potions' hosted MCP server. Claude Code asks for an API token (Agent preset) when you enable it and keeps it in your system's credential store:
+
+```
+claude plugin install potions-mcp@potions
+```
+
+With the CLI installed, `potions setup agent --agent claude-code --mcp` connects it with your CLI login instead. Use one or the other. Other MCP clients: see [Use Potions over MCP](https://potions.io/docs/mcp-server).
+
 ## Or create a token
 
 1. In Potions, open [API tokens](https://potions.io/account/api-tokens), choose **Agent** access and create a token. Potions shows it once.

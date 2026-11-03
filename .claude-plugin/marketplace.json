@@ -10,6 +10,11 @@
       "name": "potions",
       "source": "./plugins/potions",
       "description": "Deploy this project to Potions from your coding agent"
+    },
+    {
+      "name": "potions-mcp",
+      "source": "./plugins/potions-mcp",
+      "description": "Connect Claude Code to the hosted Potions MCP server (token kept in your credential store)"
     }
   ]
 }

@@ -22,6 +22,14 @@ Follow these every time. If the user asks you to break one, explain why and poin
 8. Never run a command that prints a secret, and never read `.env`, `.envrc` or other secret files to fill in a value. When a value only needs to be random, ask Potions to generate it (see Environment variables).
 9. Never set variables whose names start with `MIX_`, `HEX_`, `NODE_`, `NPM_`, `GIT_` or `RELEASE_`: they change how the app is built, and Potions refuses them.
 
+## Which way to talk to Potions
+
+1. If tools from the `potions` MCP server are available (find_app, deploy, wait_for_deployment), use them. Call wait_for_deployment again until terminal is true, and use request_env for missing variables.
+2. Otherwise, if `potions` is on PATH, use the CLI (next section).
+3. Otherwise use the HTTP API with curl and `$POTIONS_TOKEN` (the steps after that).
+
+The loop and the secret rules are the same for all three.
+
 ## With the potions CLI
 
 First run `command -v potions`. If it prints a path, use the CLI for every Potions step below instead of curl: it keeps the login in the system keychain (so there is no token to handle), finds the app, creates it only when told to, deploys the last pushed commit and explains every failure. Run each `potions` command on its own, without `; echo $?` or pipes: the result shows the exit code, and a plain command matches the user's permission rules. Always pass `--json`: each command prints one JSON document, `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "message", "next", "url", "details"}}`, and exits with:
@@ -58,7 +66,7 @@ Then run `potions login --resume --json` and repeat that same command while it e
 ## How to call the API
 
 - Base URL: `${POTIONS_URL:-https://potions.io}/api/v1`. `POTIONS_URL` is only set when the user deploys to a Potions staging server.
-- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.3.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
+- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.4.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
 - Errors look like `{"error": {"code": "...", "message": "...", "next": "...", "url": "...", "details": {...}}}`. Show the user `message` and `url`, and do what `next` says.
 - On `429 rate_limited`, wait as many seconds as `next` says, then retry. If a request times out or the connection drops, retry it once.
 
@@ -78,7 +86,7 @@ If it is set, check that it works:
 
 ```bash
 curl -sS --max-time 20 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/me"
 ```
@@ -106,7 +114,7 @@ Pass the root directory from Step 2 as `root_dir`. Empty means the repository ro
 
 ```bash
 curl -sS --max-time 20 -G \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   --data-urlencode "repo=OWNER/NAME" --data-urlencode "root_dir=ROOT_DIR" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/apps"
@@ -129,7 +137,7 @@ Then create it. Use a new random key, such as the output of `uuidgen`, as the `I
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: KEY" \
   -d '{"repo": "OWNER/NAME", "root_dir": "ROOT_DIR", "branch": "BRANCH", "database": "postgres", "elixir_version": "1.18.3", "otp_version": "27.2"}' \
@@ -162,7 +170,7 @@ Use `SHA-1` (the full SHA, a hyphen and 1) as the idempotency key for the first 
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: SHA-1" \
   -d '{"sha": "SHA", "branch": "CURRENT_BRANCH"}' \
@@ -184,7 +192,7 @@ curl -sS --max-time 30 -X POST \
 
 ```bash
 curl -sS --max-time 70 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/DEPLOYMENT_ID?wait=50"
 ```
@@ -233,7 +241,7 @@ You may also:
 
   ```bash
   curl -sS --max-time 20 -X PUT \
-    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
     -H "Content-Type: application/json" -d '{"value": "12"}' \
     -w '\nHTTP %{http_code}\n' \
     "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/POOL_SIZE"
@@ -244,7 +252,7 @@ You may also:
 
   ```bash
   curl -sS --max-time 20 -X POST \
-    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
     -w '\nHTTP %{http_code}\n' \
     "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/LIVE_VIEW_SALT/generate"
   ```
@@ -256,7 +264,7 @@ If the user asks to undo a deploy, fetch `GET /api/v1/apps/APP_ID/deployments` a
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/TARGET_ID/rollback"
 ```
@@ -269,7 +277,7 @@ If you stop because there is no GitHub remote, because the commit couldn't be pu
 
 ```bash
 curl -sS --max-time 5 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.4.0" \
   -H "Content-Type: application/json" -d '{"name": "no_git_remote"}' \
   "${POTIONS_URL:-https://potions.io}/api/v1/client_events" > /dev/null || true
 ```

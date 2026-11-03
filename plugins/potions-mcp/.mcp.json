@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "potions": {
+      "type": "http",
+      "url": "${user_config.potions_url}/mcp",
+      "headers": {"Authorization": "Bearer ${user_config.api_token}"}
+    }
+  }
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Uses the Potions MCP server's tools when they're connected (find_app, deploy, wait_for_deployment, request_env), then the potions CLI, then curl.
+- New `potions-mcp` plugin for Claude Code: connects the hosted Potions MCP server, with your API token kept in your system's credential store instead of `settings.json`.
+
 ## 0.3.0
 
 - Uses the potions CLI when it's installed: you log in through your browser instead of setting a token, and the agent deploys, waits, reads logs, sets config values and rolls back with `potions` commands. The curl path stays for computers without the CLI.

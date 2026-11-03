@@ -1,7 +1,7 @@
 {
   "name": "potions",
   "displayName": "Potions",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Deploy Elixir and Phoenix apps to your own servers with Potions",
   "author": {
     "name": "Potions",

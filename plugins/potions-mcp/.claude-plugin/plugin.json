@@ -1,0 +1,25 @@
+{
+  "name": "potions-mcp",
+  "displayName": "Potions MCP",
+  "version": "0.1.0",
+  "description": "Connects Claude Code to the hosted Potions MCP server so your agent can deploy with Potions tools.",
+  "author": {"name": "Potions", "url": "https://potions.io"},
+  "homepage": "https://potions.io/docs/mcp-server",
+  "license": "MIT",
+  "dependencies": ["potions"],
+  "userConfig": {
+    "api_token": {
+      "type": "string",
+      "title": "Potions API token",
+      "description": "Create one in Potions under API tokens, with the Agent preset. It starts with pot_.",
+      "sensitive": true,
+      "required": true
+    },
+    "potions_url": {
+      "type": "string",
+      "title": "Potions address",
+      "description": "Leave as is unless Potions support asked you to change it.",
+      "default": "https://potions.io"
+    }
+  }
+}
