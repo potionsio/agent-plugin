@@ -24,9 +24,10 @@ claude plugin install potions@potions
 
 ```
 codex plugin marketplace add potionsio/agent-plugin
+codex plugin add potions@potions
 ```
 
-Then run `/plugins` in a Codex session, open the Potions tab, install the plugin, and start a new session.
+Then start a new Codex session. You can also install the plugin from `/plugins` in a session.
 
 **Other agents** that read `SKILL.md` folders: copy [`plugins/potions/skills/deploy`](plugins/potions/skills/deploy) to `~/.claude/skills/potions-deploy` (Claude Code) or `~/.agents/skills/potions-deploy` (Codex user skills).
 
@@ -46,6 +47,8 @@ In Codex, if your `shell_environment_policy` drops variables whose names contain
 ## Use
 
 In your project, ask your agent to "deploy this to potions". In Claude Code you can also run `/potions:deploy`; in Codex, `$deploy` or `/skills`.
+
+In Codex, expect a few approval prompts: its sandbox keeps commands off the network and out of `.git` unless you allow them, so Codex asks before each call to Potions, before committing and before `git push`. When it asks to check on a deploy, choose not to be asked again for that command, and it waits for the deploy without more prompts.
 
 The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, deploy and read deployment results. It can't delete apps, servers or databases, read or change secret values, run commands on your servers, or edit build hooks: those stay in the dashboard.
 

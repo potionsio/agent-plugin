@@ -116,7 +116,7 @@ curl -sS --max-time 70 \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/DEPLOYMENT_ID?wait=50"
 ```
 
-Each call returns within about 50 seconds with the current deployment. Repeat while `status` is `queued` or `building`. Tell the user one short line when `phase` changes (for example "Compiling", "Running migrations", "Health check"). A build usually takes 2 to 10 minutes; if it is still running after 25 minutes, give the user `urls.dashboard` and stop waiting. If your shell tool stops commands before 70 seconds, use `wait=20` and `--max-time 40`.
+Each call returns within about 50 seconds with the current deployment. Repeat the same command, unchanged, while `status` is `queued` or `building`: some agents ask the user to approve every new command, and an identical command can be approved once for the whole deploy. Tell the user one short line when `phase` changes (for example "Compiling", "Running migrations", "Health check"). A build usually takes 2 to 10 minutes; if it is still running after 25 minutes, give the user `urls.dashboard` and stop waiting. Keep `wait=50`; only if a call is cut off before it returns, switch to `wait=20` and `--max-time 40` for the rest of this deploy.
 
 ## Step 7: report
 
