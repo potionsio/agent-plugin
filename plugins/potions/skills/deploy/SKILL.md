@@ -1,7 +1,7 @@
 ---
 name: deploy
 description: Deploy this project to Potions (potions.io), which builds Elixir and Phoenix apps from GitHub and runs them on the user's own servers. Use when the user asks to deploy, ship, release or redeploy to Potions, to check on a Potions deploy, or to find out why one failed.
-allowed-tools: Bash(git status *) Bash(git rev-parse *) Bash(git remote *) Bash(git branch *) Bash(git log *)
+allowed-tools: Bash(git status *) Bash(git rev-parse *) Bash(git remote *) Bash(git branch *) Bash(git log *) Bash(command -v potions) Bash(potions whoami *) Bash(potions status *) Bash(potions logs *) Bash(potions apps *) Bash(potions env list *) Bash(potions login --resume *)
 ---
 
 # Deploy to Potions
@@ -22,14 +22,49 @@ Follow these every time. If the user asks you to break one, explain why and poin
 8. Never run a command that prints a secret, and never read `.env`, `.envrc` or other secret files to fill in a value. When a value only needs to be random, ask Potions to generate it (see Environment variables).
 9. Never set variables whose names start with `MIX_`, `HEX_`, `NODE_`, `NPM_`, `GIT_` or `RELEASE_`: they change how the app is built, and Potions refuses them.
 
+## With the potions CLI
+
+First run `command -v potions`. If it prints a path, use the CLI for every Potions step below instead of curl: it keeps the login in the system keychain (so there is no token to handle), finds the app, creates it only when told to, deploys the last pushed commit and explains every failure. Always pass `--json`: each command prints one JSON document, `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "message", "next", "url", "details"}}`, and exits with:
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | Success | Report `data` |
+| 1 | The deploy, rollback or request failed | Show `message` (it has the failed phase, summary and log tail) and follow Step 7 |
+| 2 | Usage, or a confirmation is needed | `confirmation_required`: ask the user `message`; on yes, rerun with `--yes` |
+| 3 | Login needed, or the login can't do this | See Logging in |
+| 4 | Something must change first | Show `message` and `url`, and do what `next` says (with the user's yes) |
+| 124 | Still running when the time ran out | Keep waiting with `potions status ID --wait --timeout 100 --json` |
+
+Do Step 2 (commit with the user's yes) and Step 4 (branch question and push) as written, then:
+
+- **Who:** `potions whoami --json`.
+- **Deploy:** `potions deploy --json --timeout 100`. With no app yet it exits 4 `app_not_found` with `details.servers`: ask "There's no Potions app for OWNER/NAME yet. Create one on SERVER?" and on yes run `potions deploy --server SERVER --json --timeout 100`. It writes `potions.toml`; tell the user to commit it. `branch_mismatch` (exit 4): ask the Step 4 question and on yes add `--branch CURRENT_BRANCH`. `needs_env` (exit 4): see Environment variables, using the error's `url`.
+- **Waiting:** exit 124 has `details.deployment_id`. Repeat exactly `potions status DEPLOYMENT_ID --wait --timeout 100 --json` until it exits 0 or 1 (an identical command can be approved once). Never rerun `potions deploy` to keep waiting: once the first deploy finishes, that starts another.
+- **Logs:** `potions logs DEPLOYMENT_ID --tail 200 --json` (one JSON event per line).
+- **Environment:** `potions env list --json`, `potions env set NAME=VALUE --json` for config values only, `potions env generate NAME --json`. Never run `potions env set NAME` without a value or with `--stdin`: those read secrets, and secrets go through the link to the user (Environment variables).
+- **Roll back:** `potions rollback --json` exits 2 with the question in `message` ("Roll back shop from 3f2a1b0 ... to 9c1d2e4 ...?"). Ask it; on yes run `potions rollback --yes --json --timeout 100`.
+- **Status:** `potions status --json` (the linked app's latest deployment), `potions apps --json`, `potions servers --json`.
+
+If the user has no CLI, you may mention `brew install potionsio/tap/potions`, then `potions setup agent`; never install it yourself without a yes. Use the curl steps below when there is no CLI.
+
+### Logging in
+
+On exit 3 `auth_required`, run `potions login --no-wait --json`. It prints `data.verification_uri_complete` and `data.user_code` and exits 3. Tell the user:
+
+> Open this link to let this computer deploy to Potions, check that the page shows the code USER_CODE, and approve: LINK
+
+Then run `potions login --resume --json` and repeat that same command while it exits 124. Exit 0 means logged in; `login_denied` or `login_expired` means stop and tell the user. Never ask for a token. On exit 3 `insufficient_ability`, the login can't do this step: show `message` and `url`.
+
 ## How to call the API
 
 - Base URL: `${POTIONS_URL:-https://potions.io}/api/v1`. `POTIONS_URL` is only set when the user deploys to a Potions staging server.
-- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.2.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
+- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.3.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
 - Errors look like `{"error": {"code": "...", "message": "...", "next": "...", "url": "...", "details": {...}}}`. Show the user `message` and `url`, and do what `next` says.
 - On `429 rate_limited`, wait as many seconds as `next` says, then retry. If a request times out or the connection drops, retry it once.
 
 ## Step 1: check the token
+
+(With the CLI, use `potions whoami --json` instead; see With the potions CLI.)
 
 ```bash
 if [ -n "$POTIONS_TOKEN" ]; then echo "POTIONS_TOKEN is set"; else echo "POTIONS_TOKEN is not set"; fi
@@ -43,7 +78,7 @@ If it is set, check that it works:
 
 ```bash
 curl -sS --max-time 20 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/me"
 ```
@@ -71,7 +106,7 @@ Pass the root directory from Step 2 as `root_dir`. Empty means the repository ro
 
 ```bash
 curl -sS --max-time 20 -G \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   --data-urlencode "repo=OWNER/NAME" --data-urlencode "root_dir=ROOT_DIR" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/apps"
@@ -94,7 +129,7 @@ Then create it. Use a new random key, such as the output of `uuidgen`, as the `I
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: KEY" \
   -d '{"repo": "OWNER/NAME", "root_dir": "ROOT_DIR", "branch": "BRANCH", "database": "postgres", "elixir_version": "1.18.3", "otp_version": "27.2"}' \
@@ -127,7 +162,7 @@ Use `SHA-1` (the full SHA, a hyphen and 1) as the idempotency key for the first 
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: SHA-1" \
   -d '{"sha": "SHA", "branch": "CURRENT_BRANCH"}' \
@@ -149,7 +184,7 @@ curl -sS --max-time 30 -X POST \
 
 ```bash
 curl -sS --max-time 70 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/DEPLOYMENT_ID?wait=50"
 ```
@@ -198,7 +233,7 @@ You may also:
 
   ```bash
   curl -sS --max-time 20 -X PUT \
-    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
     -H "Content-Type: application/json" -d '{"value": "12"}' \
     -w '\nHTTP %{http_code}\n' \
     "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/POOL_SIZE"
@@ -209,7 +244,7 @@ You may also:
 
   ```bash
   curl -sS --max-time 20 -X POST \
-    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
     -w '\nHTTP %{http_code}\n' \
     "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/LIVE_VIEW_SALT/generate"
   ```
@@ -221,12 +256,23 @@ If the user asks to undo a deploy, fetch `GET /api/v1/apps/APP_ID/deployments` a
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/TARGET_ID/rollback"
 ```
 
 Wait on the returned deployment as in Step 6. If you get `rollback_unavailable`, tell the user why (`details.reason`). A rollback switches back to the previous release in seconds; it doesn't undo database migrations.
+
+## When you stop before deploying
+
+If you stop because there is no GitHub remote, because the commit couldn't be pushed, or you deploy without the user's uncommitted changes, tell Potions which (the name only; never paths, repository names or code). With the CLI, `potions deploy` reports these itself. Without it, and only when `POTIONS_TOKEN` is set, send one of `no_git_remote`, `head_not_pushed` or `dirty_tree_skipped`, and ignore any failure:
+
+```bash
+curl -sS --max-time 5 -X POST \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.3.0" \
+  -H "Content-Type: application/json" -d '{"name": "no_git_remote"}' \
+  "${POTIONS_URL:-https://potions.io}/api/v1/client_events" > /dev/null || true
+```
 
 ## Other requests
 

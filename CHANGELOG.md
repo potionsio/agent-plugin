@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Uses the potions CLI when it's installed: you log in through your browser instead of setting a token, and the agent deploys, waits, reads logs, sets config values and rolls back with `potions` commands. The curl path stays for computers without the CLI.
+- Waits on long deploys with one repeatable `potions status ID --wait` command, so it never starts a second deploy to keep waiting.
+- Tells Potions (by name only) when it stops before deploying because there's no GitHub remote or the commit couldn't be pushed.
+
 ## 0.2.0
 
 - Creates the app in Potions when there isn't one yet, after asking: it reads the database and versions from your project, asks which server when you have several, and gives you GitHub's page when Potions can't see the repository.

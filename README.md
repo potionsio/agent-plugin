@@ -2,7 +2,7 @@
 
 Tell your coding agent "deploy this to potions" and it deploys your Elixir or Phoenix app to your own server with [Potions](https://potions.io). The agent checks your git state, pushes your commit, deploys that exact commit, waits for the result and tells you what happened. When a deploy fails it shows the step that failed and Potions' AI summary; when an environment variable is missing it names it and links you to the page where you add it. Your agent never sees a secret value.
 
-You need an app that already exists in Potions, with its code in a GitHub repository the Potions GitHub App can access.
+You need a Potions account with at least one server, and your code in a GitHub repository the Potions GitHub App can access. If Potions has no app for the repository yet, the agent offers to create one.
 
 ## Install
 
@@ -31,7 +31,18 @@ Then start a new Codex session. You can also install the plugin from `/plugins` 
 
 **Other agents** that read `SKILL.md` folders: copy [`plugins/potions/skills/deploy`](plugins/potions/skills/deploy) to `~/.claude/skills/potions-deploy` (Claude Code) or `~/.agents/skills/potions-deploy` (Codex user skills).
 
-## Create a token
+## Log in with the potions CLI (recommended)
+
+With the [potions CLI](https://potions.io/docs/cli) installed, the agent uses it, and you log in through your browser instead of handling a token:
+
+```
+brew install potionsio/tap/potions
+potions login
+```
+
+`potions setup agent` installs this plugin for Claude Code and the skill for Codex in one step. When the agent needs a login, it shows you a link and a code to approve in your browser.
+
+## Or create a token
 
 1. In Potions, open [API tokens](https://potions.io/account/api-tokens), choose **Agent** access and create a token. Potions shows it once.
 2. Add it to your shell profile (for example `~/.zshrc`) and restart your agent:
