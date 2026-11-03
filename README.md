@@ -50,7 +50,7 @@ In your project, ask your agent to "deploy this to potions". In Claude Code you 
 
 In Codex, expect a few approval prompts: its sandbox keeps commands off the network and out of `.git` unless you allow them, so Codex asks before each call to Potions, before committing and before `git push`. When it asks to check on a deploy, choose not to be asked again for that command, and it waits for the deploy without more prompts.
 
-The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, deploy and read deployment results. It can't delete apps, servers or databases, read or change secret values, run commands on your servers, or edit build hooks: those stay in the dashboard.
+The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, create a new app (after asking you), deploy, roll back to the previous release, set config variables that aren't secret, have Potions generate random secrets, and read deployment results. When your app needs a secret, it gives you a link to add it in Potions, where it never sees the value. It can't create servers, delete apps, servers or databases, read any variable's value or write a secret, run commands on your servers, or edit build hooks: those stay in the dashboard.
 
 ## Docs
 

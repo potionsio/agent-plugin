@@ -6,7 +6,7 @@ allowed-tools: Bash(git status *) Bash(git rev-parse *) Bash(git remote *) Bash(
 
 # Deploy to Potions
 
-Potions deploys from GitHub. It builds a release from one exact commit and switches the user's server to it with no downtime. You deploy by making sure the commit is on GitHub, asking the Potions API to deploy that SHA, and waiting for the result. The API cannot delete anything, cannot read or write secret values, and cannot run commands on servers.
+Potions deploys from GitHub. It builds a release from one exact commit and switches the user's server to it with no downtime. You deploy by making sure the commit is on GitHub, finding (or, with the user's yes, creating) the app in Potions, asking the Potions API to deploy that SHA, and waiting for the result. The API cannot delete anything, cannot create servers, cannot read any environment variable's value or write a secret, and cannot run commands on servers.
 
 ## Rules
 
@@ -18,11 +18,14 @@ Follow these every time. If the user asks you to break one, explain why and poin
 4. Never run `mix phx.gen.secret` and never invent secret values. Potions sets `SECRET_KEY_BASE`, `PHX_HOST`, `PHX_SERVER` and `PORT` for every app, and `DATABASE_URL` (or `DATABASE_PATH` for SQLite) when the app has a Potions database.
 5. Ask before you commit. Stage files by name, never with `git add -A` or `git add .`. Never force-push and never rewrite history.
 6. Deploy the commit the user means: the HEAD of their current branch, once it is pushed.
+7. Never create a Potions app, server or GitHub repository without the user saying yes.
+8. Never run a command that prints a secret, and never read `.env`, `.envrc` or other secret files to fill in a value. When a value only needs to be random, ask Potions to generate it (see Environment variables).
+9. Never set variables whose names start with `MIX_`, `HEX_`, `NODE_`, `NPM_`, `GIT_` or `RELEASE_`: they change how the app is built, and Potions refuses them.
 
 ## How to call the API
 
 - Base URL: `${POTIONS_URL:-https://potions.io}/api/v1`. `POTIONS_URL` is only set when the user deploys to a Potions staging server.
-- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.1.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
+- Send `-H "Authorization: Bearer $POTIONS_TOKEN"` and `-H "User-Agent: potions-skill/0.2.0"` on every request, and add `-w '\nHTTP %{http_code}\n'` so you can see the status code.
 - Errors look like `{"error": {"code": "...", "message": "...", "next": "...", "url": "...", "details": {...}}}`. Show the user `message` and `url`, and do what `next` says.
 - On `429 rate_limited`, wait as many seconds as `next` says, then retry. If a request times out or the connection drops, retry it once.
 
@@ -40,12 +43,12 @@ If it is set, check that it works:
 
 ```bash
 curl -sS --max-time 20 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.1.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/me"
 ```
 
-On 401, show the error's `message` and `url` and stop: the token is wrong, revoked or expired, and the user must create a new one. On 200, note `abilities`: deploying needs `deploy`.
+On 401, show the error's `message` and `url` and stop: the token is wrong, revoked or expired, and the user must create a new one. On 200, note `abilities`: deploying needs `deploy`, creating an app needs `create`, and setting config variables needs `env:config`.
 
 ## Step 2: check the code
 
@@ -57,26 +60,60 @@ git rev-parse --show-prefix
 ```
 
 - **Uncommitted changes:** list them and ask whether to commit them first and with what message. If the user says yes, stage the files by name and commit. If they say no, tell them the deploy will use the last commit and won't include those changes. If a file that looks secret (`.env`, `*.pem`, `*.key`, `credentials*`) is untracked, never stage it, and suggest adding it to `.gitignore`.
-- **No `origin` remote:** Potions deploys from GitHub, so this has to exist first. If `gh auth status` succeeds, offer to run `gh repo create <name> --private --source=. --remote=origin --push`, and run it only if the user agrees. Then tell the user that before Potions can deploy it they need to give the Potions GitHub App access to the new repository (Potions, Account, Manage repos) and create the app in the Potions dashboard. Stop here.
+- **No `origin` remote:** Potions deploys from GitHub, so this has to exist first. If `gh auth status` succeeds, offer to run `gh repo create <name> --private --source=. --remote=origin --push`, and run it only if the user agrees. Never create a repository without asking. If the user doesn't want one, stop here.
 - **Remote is not on github.com:** stop and explain that Potions deploys from GitHub repositories only.
 - **Repository:** turn the remote into `owner/name` (`git@github.com:owner/name.git`, `https://github.com/owner/name.git` and `ssh://git@github.com/owner/name.git` all give `owner/name`).
 - **Root directory:** if `mix.exs` is in the current directory, the root directory is the output of `git rev-parse --show-prefix` without the trailing slash (empty at the repository root). If there is no `mix.exs` here, ask the user which directory holds the Phoenix app.
 
-## Step 3: find the app in Potions
+## Step 3: find or create the app in Potions
 
 Pass the root directory from Step 2 as `root_dir`. Empty means the repository root.
 
 ```bash
 curl -sS --max-time 20 -G \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.1.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
   --data-urlencode "repo=OWNER/NAME" --data-urlencode "root_dir=ROOT_DIR" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/apps"
 ```
 
-- **`"data": []`:** no app deploys this repository from this directory yet. Tell the user to create it in the dashboard, then ask you again: "Open https://potions.io/dashboard, add an app on one of your servers, and pick OWNER/NAME as its repository." Stop.
-- **One app:** use its `id`. Remember `name`, `branch`, `url` and `dashboard_url`.
-- **409 `app_ambiguous`:** show `details.candidates` (name, branch, server, url) and ask which one to deploy. Remember the choice for the rest of this conversation.
+- **One app:** use its `id`. Remember `name`, `branch`, `url` and `dashboard_url`. Go to Step 4.
+- **409 `app_ambiguous`:** show `details.candidates` (name, branch, server, url) and ask which one to deploy. Remember the choice for the rest of this conversation. Go to Step 4.
+- **`"data": []`:** no app deploys this repository from this directory yet. Ask the user: "There's no Potions app for OWNER/NAME yet. Create one?" Create it only after they say yes.
+
+### Creating the app
+
+First read the project, so the request matches it:
+
+- `database`: `postgres` if `mix.exs` depends on `:postgrex`, `sqlite` if it depends on `:ecto_sqlite3`, `none` if neither. If the user wants a database hosted elsewhere (Supabase, Neon, RDS), don't create the app here: its URL is a secret, so send the user to the dashboard to add the app.
+- `elixir_version` and `otp_version`: the `elixir` and `erlang` lines of `.tool-versions` (or `.mise.toml`), sent exactly as written. Leave them out if there is no such file.
+- `branch`: the branch to deploy, usually the current branch, and only once it is pushed (push it first, as in Step 4).
+- `node_version`: only when `assets/package.json` has dependencies that need `npm install`.
+
+Then create it. Use a new random key, such as the output of `uuidgen`, as the `Idempotency-Key`, and reuse that same key if you retry this attempt:
+
+```bash
+curl -sS --max-time 30 -X POST \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: KEY" \
+  -d '{"repo": "OWNER/NAME", "root_dir": "ROOT_DIR", "branch": "BRANCH", "database": "postgres", "elixir_version": "1.18.3", "otp_version": "27.2"}' \
+  -w '\nHTTP %{http_code}\n' \
+  "${POTIONS_URL:-https://potions.io}/api/v1/apps"
+```
+
+Leave out fields you don't have (an empty `root_dir` means the repository root).
+
+- **201, `meta.created: true`:** tell the user the app's `name`, `server_name` and `url`, and any `meta.versions.notes`. If `meta.env_check.status` is `missing`, handle it now (see Environment variables) before deploying.
+- **200, `meta.created: false`:** the app already existed; use it. If `meta.differences` isn't empty, tell the user (for example "the existing app deploys main, not dev").
+- **409 `choose_server`:** list `details.candidates` (name, provider, region, app_count) and ask which one. Retry the same request with `server_id` added (and a new key). Never choose for the user.
+- **422 `no_eligible_server`:** tell the user they need a server first, give them the `url`, and stop. Never try to create a server.
+- **422 `repo_not_accessible`:** give the user the `url` (GitHub's page for which repositories Potions can see, or the page to connect GitHub), ask them to give Potions access to OWNER/NAME, and retry the same request when they say it's done.
+- **422 `validation_failed` about versions:** tell the user which versions Potions builds (`details.supported`) and ask before changing `.tool-versions` or retrying without versions.
+- **422 `validation_failed` otherwise:** show `message` (for example a branch that isn't pushed, or no `mix.exs` in `root_dir`), fix it with the user, and retry.
+- **403 `insufficient_ability`:** the token can't create apps. Ask the user to create a new token with the Agent preset in Potions Settings and to set it in their environment themselves. Never ask them to paste it in chat.
+
+Creating an app never deploys it. Go on to Step 4, then deploy it in Step 5. The first deploy waits for the app's database to be ready.
 
 ## Step 4: check the branch and push
 
@@ -90,7 +127,7 @@ Use `SHA-1` (the full SHA, a hyphen and 1) as the idempotency key for the first 
 
 ```bash
 curl -sS --max-time 30 -X POST \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.1.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: SHA-1" \
   -d '{"sha": "SHA", "branch": "CURRENT_BRANCH"}' \
@@ -99,6 +136,7 @@ curl -sS --max-time 30 -X POST \
 ```
 
 - **201:** a new deployment. **200 with `"deduplicated": true` in `meta`:** this commit was already deploying (often because the push started it); follow that one.
+- **422 `needs_env`:** nothing was deployed: the commit's `config/runtime.exs` needs variables the app doesn't have. Handle it as in Environment variables, then deploy again with the next idempotency key.
 - **422 `commit_not_found`:** GitHub doesn't have the commit yet. Wait 5 seconds and retry once with the same key; if it still fails, check that the push worked.
 - **422 `repo_not_accessible`:** the Potions GitHub App can't see the repository. Show `message` and `url` and stop.
 - **402 `subscription_inactive`:** show `message` and `url` and stop.
@@ -111,7 +149,7 @@ curl -sS --max-time 30 -X POST \
 
 ```bash
 curl -sS --max-time 70 \
-  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.1.0" \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
   -w '\nHTTP %{http_code}\n' \
   "${POTIONS_URL:-https://potions.io}/api/v1/deployments/DEPLOYMENT_ID?wait=50"
 ```
@@ -122,18 +160,13 @@ Each call returns within about 50 seconds with the current deployment. Repeat th
 
 **`succeeded`:** "Deployed SHORT_SHA to APP_NAME: URLS_APP". Include `urls.dashboard`.
 
-**`failed` with a non-empty `missing_env_vars`:** the app needs environment variables it doesn't have. Say:
-
-> The deploy stopped because APP_NAME needs these environment variables: NAMES.
-> Add them in Potions, where only you will see the values: URLS_ENV
-> Tell me when they're saved and I'll deploy again.
-
-Then wait for the user. Never ask for the values. When they say they're done, fetch the failed deployment again without `wait`. If `missing_env_vars` is now empty, deploy the same SHA again (Step 5 with the next idempotency key) and wait (Step 6). If some names are still listed, tell the user which.
+**`failed` with a non-empty `missing_env_vars`:** the app needs environment variables it doesn't have. Handle it as in Environment variables, using `urls.env` as the link.
 
 **`failed` for another reason:** show `failed_phase`, `error`, the `failure_summary` and the last 15 lines of `log_tail`, then explain the likely cause in a sentence or two. Propose a fix. Change code only if the user agrees; then commit (ask first), push, and deploy again. Phases mean:
 
 | Phase | Usually means |
 |---|---|
+| `env_check` | Variables the code requires are missing; nothing was built (see Environment variables) |
 | `database` | The app's database never finished setting up; send the user to the app's Database tab |
 | `preflight` | A cluster server was unreachable; nothing was built |
 | `prepare`, `fetch_source` | Build setup or clone failed; check repository access and the SHA |
@@ -149,7 +182,53 @@ Then wait for the user. Never ask for the values. When they say they're done, fe
 
 **`rolled_back`:** this deployment succeeded earlier and was later rolled back in the dashboard.
 
+## Environment variables
+
+Potions checks `config/runtime.exs` before every build. When variables are missing (`needs_env` from a deploy, `missing_env_vars` on a failed deployment, or `meta.env_check` after creating the app), show the user the names and the link (`url`, `urls.env` or `meta.env_check.env_url`) and say:
+
+> APP_NAME needs these environment variables: NAMES.
+> Open this link and add the values there. I won't see them: URL
+> Tell me when they're saved.
+
+Then stop and wait. Never ask for the values. The page has a Save and deploy button. When the user says they're done, fetch `/api/v1/apps/APP_ID`: if `latest_deployment` is for the same commit and is `queued`, `building` or `succeeded`, follow that deployment (Step 6) instead of deploying again. Otherwise deploy the same SHA again (Step 5, next idempotency key).
+
+You may also:
+
+- Set **config** values, settings that are not secret (`POOL_SIZE`, `LOG_LEVEL`, a feature flag, a public hostname), but only when the user asked for that value or it comes from the project's own non-secret config. Tell the user what you set; it applies on the next deploy.
+
+  ```bash
+  curl -sS --max-time 20 -X PUT \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+    -H "Content-Type: application/json" -d '{"value": "12"}' \
+    -w '\nHTTP %{http_code}\n' \
+    "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/POOL_SIZE"
+  ```
+
+  If Potions answers `secret_value_refused`, do not retry and do not ask the user to paste the value in chat. Give them the `url`.
+- Have Potions **generate** a missing value that only needs to be random and private to the app (a signing salt, an encryption key the app makes itself). Ask the user first. Never generate third-party keys (Stripe, mail providers, OAuth secrets): those come from the user, through the link. Potions never overwrites an existing value; `meta.created: false` means it was already set.
+
+  ```bash
+  curl -sS --max-time 20 -X POST \
+    -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+    -w '\nHTTP %{http_code}\n' \
+    "${POTIONS_URL:-https://potions.io}/api/v1/apps/APP_ID/env/LIVE_VIEW_SALT/generate"
+  ```
+- See what's set with `GET /api/v1/apps/APP_ID/env?limit=100`. It returns names and kinds, never values.
+
+## Roll back
+
+If the user asks to undo a deploy, fetch `GET /api/v1/apps/APP_ID/deployments` and find the item with `rollback_target: true`. Confirm with the user ("Roll back NAME to COMMIT_SHA from TIME?"), then:
+
+```bash
+curl -sS --max-time 30 -X POST \
+  -H "Authorization: Bearer $POTIONS_TOKEN" -H "User-Agent: potions-skill/0.2.0" \
+  -w '\nHTTP %{http_code}\n' \
+  "${POTIONS_URL:-https://potions.io}/api/v1/deployments/TARGET_ID/rollback"
+```
+
+Wait on the returned deployment as in Step 6. If you get `rollback_unavailable`, tell the user why (`details.reason`). A rollback switches back to the previous release in seconds; it doesn't undo database migrations.
+
 ## Other requests
 
 - "Is my deploy done?" or "What's deployed?": find the app (Step 3), then fetch `/api/v1/apps/APP_ID` and report `latest_deployment`.
-- Creating apps, changing environment variables, rolling back, deleting anything or opening a console: this skill can't do these. Give the user the app's `dashboard_url`.
+- Deleting anything, creating servers, changing secrets, editing build hooks or opening a console: this skill can't do these. Give the user the app's `dashboard_url`.
