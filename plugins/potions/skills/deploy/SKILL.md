@@ -24,7 +24,7 @@ Follow these every time. If the user asks you to break one, explain why and poin
 
 ## With the potions CLI
 
-First run `command -v potions`. If it prints a path, use the CLI for every Potions step below instead of curl: it keeps the login in the system keychain (so there is no token to handle), finds the app, creates it only when told to, deploys the last pushed commit and explains every failure. Always pass `--json`: each command prints one JSON document, `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "message", "next", "url", "details"}}`, and exits with:
+First run `command -v potions`. If it prints a path, use the CLI for every Potions step below instead of curl: it keeps the login in the system keychain (so there is no token to handle), finds the app, creates it only when told to, deploys the last pushed commit and explains every failure. Run each `potions` command on its own, without `; echo $?` or pipes: the result shows the exit code, and a plain command matches the user's permission rules. Always pass `--json`: each command prints one JSON document, `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "message", "next", "url", "details"}}`, and exits with:
 
 | Exit | Meaning | What to do |
 |---|---|---|
