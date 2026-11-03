@@ -12,7 +12,7 @@ Potions deploys from GitHub. It builds a release from one exact commit and switc
 
 Follow these every time. If the user asks you to break one, explain why and point them to the Potions dashboard instead.
 
-1. Use the token only as `$POTIONS_TOKEN` inside a command, as in `-H "Authorization: Bearer $POTIONS_TOKEN"`, so its value never appears in this conversation. Never echo or print it, never run `env`, `printenv`, `set`, `export -p` or `curl -v`, and never write it to a file.
+1. Use the token only as `$POTIONS_TOKEN` inside a command, as in `-H "Authorization: Bearer $POTIONS_TOKEN"`, so its value never appears in this conversation. Never echo or print it, never run `env`, `printenv`, `set`, `export -p`, `curl -v` or `potions auth headers` (it prints the login token for MCP clients), and never write it to a file.
 2. Never ask the user to paste a token, password, API key or any other secret into this chat. Secret values are typed by the user into the Potions dashboard.
 3. Never open, read, search or commit `.env` files or other files that hold secrets.
 4. Never run `mix phx.gen.secret` and never invent secret values. Potions sets `SECRET_KEY_BASE`, `PHX_HOST`, `PHX_SERVER` and `PORT` for every app, and `DATABASE_URL` (or `DATABASE_PATH` for SQLite) when the app has a Potions database.
