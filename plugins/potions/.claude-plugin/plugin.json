@@ -2,7 +2,7 @@
   "name": "potions",
   "displayName": "Potions",
   "version": "0.5.0",
-  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions, and create, check and delete those servers",
+  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions, and check and create those servers",
   "author": {
     "name": "Potions",
     "url": "https://potions.io"

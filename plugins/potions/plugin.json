@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "potions",
   "version": "0.5.0",
-  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions, and create, check and delete those servers",
+  "description": "Deploy Elixir and Phoenix apps to your own servers with Potions, and check and create those servers",
   "author": {
     "name": "Potions",
     "url": "https://potions.io"

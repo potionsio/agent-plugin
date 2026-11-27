@@ -2,7 +2,7 @@
 
 Tell your coding agent "deploy this to potions" and it deploys your Elixir or Phoenix app to your own server with [Potions](https://potions.io). The agent checks your git state, pushes your commit, deploys that exact commit, waits for the result and tells you what happened. When a deploy fails it shows the step that failed and Potions' AI summary; when an environment variable is missing it names it and links you to the page where you add it. Your agent never sees a secret value.
 
-The agent can also tell you whether a server has room for another app, create a server on your connected DigitalOcean or Hetzner account (it shows you the price and asks first), and ask to delete an app or a server. Deleting always needs you: you get a link and confirm in Potions yourself.
+The agent can also tell you whether a server has room for another app, create a server on your connected DigitalOcean or Hetzner account (it shows you the price and asks first), and ask to delete an app. Deleting an app always needs you: you get a link and confirm in Potions yourself. It can't delete servers: you do that from the server's page in Potions.
 
 You need a Potions account with a server or a connected cloud account, and your code in a GitHub repository the Potions GitHub App can access. If Potions has no app for the repository yet, the agent offers to create one.
 
@@ -73,7 +73,7 @@ In your project, ask your agent to "deploy this to potions". In Claude Code you 
 
 In Codex, expect a few approval prompts: its sandbox keeps commands off the network and out of `.git` unless you allow them, so Codex asks before each call to Potions, before committing and before `git push`. When it asks to check on a deploy, choose not to be asked again for that command, and it waits for the deploy without more prompts.
 
-The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, create a new app (after asking you), deploy, roll back to the previous release, set config variables that aren't secret, have Potions generate random secrets, and read deployment results. When your app needs a secret, it gives you a link to add it in Potions, where it never sees the value. It can't create servers, delete apps, servers or databases, read any variable's value or write a secret, run commands on your servers, or edit build hooks: those stay in the dashboard.
+The agent asks before committing anything, asks before deploying a branch other than the one your app deploys, and never force-pushes. It can find your apps, create a new app (after asking you), deploy, roll back to the previous release, set config variables that aren't secret, have Potions generate random secrets, and read deployment results. When your app needs a secret, it gives you a link to add it in Potions, where it never sees the value. It can also check a server's room, create servers after you agree to the price, and ask you to confirm deleting an app. It can't delete servers or databases, delete an app without you, read any variable's value or write a secret, run commands on your servers, or edit build hooks: those stay in the dashboard.
 
 ## Docs
 

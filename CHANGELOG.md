@@ -4,8 +4,8 @@
 
 - Checks whether a server has room for another app: memory, disk and load over the last day, with a verdict (room, tight or full) and its reasons.
 - Creates a server when you ask: it shows the regions, sizes and monthly prices of your DigitalOcean or Hetzner account, asks before anything is billed, and follows the setup. It can also add a server you bring.
-- Asks to delete an app or a server when you ask: it tells you what goes with it and gives you a link where you confirm in Potions. Nothing is deleted until you do.
-- `potions-mcp` 0.2.0: describes the new server and delete tools.
+- Asks to delete an app when you ask: it tells you what goes with it and gives you a link where you confirm in Potions. Nothing is deleted until you do. It can't delete servers; it points you to the server's page in Potions.
+- `potions-mcp` 0.2.0: describes the new server tools and `delete_app`.
 
 ## 0.4.0
 

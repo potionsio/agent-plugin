@@ -2,7 +2,7 @@
   "name": "potions-mcp",
   "displayName": "Potions MCP",
   "version": "0.2.0",
-  "description": "Connects Claude Code to the hosted Potions MCP server so your agent can deploy, check and create servers, and ask to delete apps and servers with Potions tools.",
+  "description": "Connects Claude Code to the hosted Potions MCP server so your agent can deploy, check and create servers, and ask to delete apps with Potions tools.",
   "author": {"name": "Potions", "url": "https://potions.io"},
   "homepage": "https://potions.io/docs/mcp-server",
   "license": "MIT",
