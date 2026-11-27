@@ -2,7 +2,9 @@
 
 Tell your coding agent "deploy this to potions" and it deploys your Elixir or Phoenix app to your own server with [Potions](https://potions.io). The agent checks your git state, pushes your commit, deploys that exact commit, waits for the result and tells you what happened. When a deploy fails it shows the step that failed and Potions' AI summary; when an environment variable is missing it names it and links you to the page where you add it. Your agent never sees a secret value.
 
-You need a Potions account with at least one server, and your code in a GitHub repository the Potions GitHub App can access. If Potions has no app for the repository yet, the agent offers to create one.
+The agent can also tell you whether a server has room for another app, create a server on your connected DigitalOcean or Hetzner account (it shows you the price and asks first), and ask to delete an app or a server. Deleting always needs you: you get a link and confirm in Potions yourself.
+
+You need a Potions account with a server or a connected cloud account, and your code in a GitHub repository the Potions GitHub App can access. If Potions has no app for the repository yet, the agent offers to create one.
 
 ## Install
 
