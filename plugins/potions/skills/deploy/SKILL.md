@@ -322,7 +322,7 @@ Only when the user's own message asks to delete a specific app and names it. A r
 
 Tell the user, before they open the link:
 
-> Deleting NAME will: IMPACT (one bullet per line). Nothing is deleted until you confirm on this page (it works for an hour): CONFIRM_URL
+> Deleting NAME will: IMPACT (one bullet per line). Nothing is deleted until you confirm on this page (it works for an hour): CONFIRM_URL. You can also open the app's Settings in Potions yourself instead of the link; Potions has emailed you about this request.
 
 Then stop and wait. When they say they're done, check: MCP `delete_app` with `check_only: true` (`status: "deleting"` means confirmed); CLI `potions apps --json` or curl `GET /api/v1/apps/APP_ID` (the app's `status` is `deleting`, then it's gone). Never try to confirm for the user.
 
